@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <title>NBYTEWEX SOFTWARE</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- MONACO -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+
+</head>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: Consolas, monospace;
+  }
+
+  body {
+    margin: 0;
+    background: #020617;
+    color: #d4d4d4;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ===== SPLASH ===== */
+  #splash {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at top, #0f172a, #020617);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    transition: .6s;
+  }
+
+  #splash.hidden {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  #title {
+    font-size: 3rem;
+
+    background: linear-gradient(90deg, #38bdf8, #22c55e, #ef4444, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+
+    animation: titleMove 6s infinite;
+  }
+
+  #subtitle {
+    margin-top: 10px;
+
+    background: linear-gradient(90deg, #a855f7, #38bdf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+
+    animation: subtitleFade 6s infinite;
+  }
+
+  #programar {
+    margin-top: 40px;
+    padding: 14px 36px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  /* ===== ANIMAÇÃO ===== */
+  @keyframes titleMove {
+    0% {
+      transform: translateX(-120%);
+      opacity: 0;
+    }
+
+    20% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    60% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    100% {
+      transform: translateX(120%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes subtitleFade {
+    0% {
+      opacity: 0;
+    }
+
+    30% {
+      opacity: 1;
+    }
+
+    60% {
+      opacity: 1;
+    }
+
+    80% {
+      opacity: 0;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* ===== IDE ===== */
+  #ide {
+    display: none;
+    height: 100vh;
+    background: #1e1e1e;
+  }
+
+  .top-bar {
+    height: 48px;
+    background: #111;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 14px;
+    border-bottom: 1px solid #333;
+  }
+
+  #btn-home {
+    background: none;
+    border: 1px solid #38bdf8;
+    color: #38bdf8;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .layout {
+    display: flex;
+    height: calc(100vh - 48px);
+  }
+
+  .sidebar {
+    width: 70px;
+    background: #252526;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar button {
+    background: none;
+    border: none;
+    color: #ccc;
+    padding: 14px 0;
+    cursor: pointer;
+  }
+
+  #desktop {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ===== WINDOW ===== */
+  .window {
+    position: absolute;
+    width: 420px;
+    height: 300px;
+    background: #1f1f1f;
+    border: 1px solid #444;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .window-header {
+    height: 32px;
+    background: #2d2d2d;
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .window-header button {
+    background: none;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .window-header button:hover {
+    color: #38bdf8;
+  }
+
+  .editor {
+    width: 100%;
+    height: calc(100% - 32px);
+  }
+
+  iframe {
+    width: 100%;
+    height: calc(100% - 32px);
+    border: none;
+    background: white;
+  }
+
+  .resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 20px;
+    height: 20px;
+    cursor: se-resize;
+    background: rgba(255, 255, 255, 0.15);
+    touch-action: none;
+  }
+
+  /*=== css dos botoes de traferencia ===*/
+  .transfer-menu {
+    position: absolute;
+    top: 28px;
+    right: 0;
+    background: #1e1e1e;
+    border: 1px solid #444;
+    border-radius: 6px;
+    display: none;
+    flex-direction: column;
+    padding: 6px;
+    gap: 4px;
+    z-index: 1000;
+  }
+
+  .transfer-menu button {
+    background: none;
+    border: none;
+    color: #ccc;
+    padding: 4px 8px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .transfer-menu button:hover {
+    background: #333;
+    color: #38bdf8;
+  }
+
+  /*=== botoes ds barra estilo===*/
+  .window-actions {
+    display: flex;
+    gap: 6px;
+    position: relative;
+  }
+
+  .transfer-menu {
+    position: absolute;
+    top: 28px;
+    right: 0;
+    background: #1e1e1e;
+    border: 1px solid #444;
+    border-radius: 6px;
+    display: none;
+    flex-direction: column;
+    padding: 6px;
+    gap: 4px;
+    z-index: 1000;
+    min-width: 140px;
+  }
+
+  .transfer-menu button {
+    background: none;
+    border: none;
+    color: #ccc;
+    padding: 6px 8px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .transfer-menu button:hover {
+    background: #333;
+    color: #38bdf8;
+  }
+
+  /*=== botoes ds barra de pesquisar estilo===*/
+  .search-bar {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    background: #1a1a1a;
+    border-bottom: 1px solid #333;
+  }
+
+  .search-input {
+    flex: 1;
+    background: #111;
+    border: 1px solid #444;
+    color: #ccc;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  .search-btn {
+    background: #38bdf8;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  @media (max-width: 768px) {
+
+    input,
+    textarea,
+    .editor {
+      font-size: 16px !important;
+    }
+
+  }
+
+  /*=== impede zoom no cll*/
+  .window,
+  .window-header {
+    touch-action: none;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /*===estilo da barra letara ===*/
+  .sidebar {
+    width: 70px;
+    background: #252526;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.3s ease;
+    position: relative;
+  }
+
+  .sidebar.closed {
+    width: 45px;
+  }
+
+  .toggle-btn {
+    background: none;
+    border: none;
+    color: #ccc;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 10px 0;
+  }
+
+  .layout {
+    display: flex;
+    height: calc(100vh - 48px);
+  }
+
+  #desktop {
+    flex: 1;
+    transition: margin-left 0.3s ease;
+  }
+
+  /*===fechar barra lateral===*/
+  .sidebar {
+    width: 160px;
+    background: #252526;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.3s ease;
+  }
+
+  .sidebar button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 10px;
+    background: none;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .sidebar .icon {
+    font-size: 18px;
+    min-width: 24px;
+    text-align: center;
+  }
+
+  .sidebar.closed {
+    width: 60px;
+  }
+
+  .sidebar.closed .label {
+    display: none;
+  }
+
+
+
+  /* ================= EXPLORADOR PROFISSIONAL ================= */
+
+  /* === Cabeçalho da janela === */
+  .window-header {
+    background: #1f1f1f;
+    color: #38bdf8;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    cursor: grab;
+    border-bottom: 1px solid #333;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .window-header span {
+    font-size: 14px;
+  }
+
+  .window-header button {
+    background: none;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    transition: 0.2s;
+  }
+
+  .window-header button:hover {
+    background: #38bdf8;
+    color: #111;
+  }
+
+  /* === Área interna do explorador === */
+  .editor {
+    background: #2a2a2a;
+    color: #ccc;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: calc(100% - 32px);
+    padding: 12px;
+    gap: 10px;
+  }
+
+  /* === Botões superiores (Criar Pasta, Criar Arquivo, Upload, Voltar) === */
+  .editor button {
+    background: #3a3a3a;
+    color: #ccc;
+    border: 1px solid #444;
+    border-radius: 4px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.2s ease;
+  }
+
+  .editor button:hover {
+    background: #38bdf8;
+    color: #111;
+    border-color: #38bdf8;
+  }
+
+  /* === Lista de arquivos/pastas === */
+  #listContainer {
+    flex: 1;
+    overflow-y: auto;
+    background: #1e1e1e;
+    padding: 6px;
+    border-radius: 4px;
+    border: 1px solid #333;
+  }
+
+  /* Cada item da lista */
+  #listContainer div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    margin-bottom: 4px;
+    background: #252526;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+  }
+
+  #listContainer div:hover {
+    background: #3a3a3a;
+  }
+
+  /* Nome do arquivo/pasta com ícones */
+  #listContainer span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    color: #ccc;
+  }
+
+  #listContainer span::before {
+    content: "📄";
+    /* Padrão arquivo */
+  }
+
+  #listContainer div.folder span::before {
+    content: "📁";
+    /* Pasta */
+  }
+
+  /* Botões de ação ao lado de cada item */
+  #listContainer button {
+    background: #1e1e1e;
+    color: #ccc;
+    border: 1px solid #444;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  #listContainer button:hover {
+    background: #38bdf8;
+    color: #111;
+    border-color: #38bdf8;
+  }
+
+  /* Botão Voltar */
+  #backBtn {
+    background: #38bdf8;
+    color: #111;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  #backBtn:hover {
+    background: #0ea5e9;
+  }
+
+  /* Scroll customizado */
+  #listContainer::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  #listContainer::-webkit-scrollbar-thumb {
+    background: #555;
+    border-radius: 4px;
+  }
+
+  #listContainer::-webkit-scrollbar-thumb:hover {
+    background: #38bdf8;
+  }
+
+  /*====BARRRA LATERAL DIRETA DE FERRRAMENTAIS===*/
+  /* ===== RIGHT SIDEBAR ===== */
+  .rightbar {
+    width: 160px;
+    background: #252526;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.3s ease;
+    border-left: 1px solid #333;
+  }
+
+  .rightbar button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 10px;
+    background: none;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .rightbar .icon {
+    font-size: 18px;
+    min-width: 24px;
+    text-align: center;
+  }
+
+  .rightbar.closed {
+    width: 60px;
+  }
+
+  .rightbar.closed .label {
+    display: none;
+  }
+
+
+  /* ===== DEV KEYBOARD PRO ===== */
+
+  #keyboard {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+    background: linear-gradient(180deg, #111827, #020617);
+    border-top: 1px solid #222;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* ===== LINHAS ===== */
+  .kb-row {
+    flex: 1;
+    display: flex;
+    gap: 6px;
+    min-height: 30px;
+  }
+
+  /* ===== BOTÕES ===== */
+  .kb-row button {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+
+    border: 1px solid #2a2a2a;
+    border-radius: 6px;
+
+    background: linear-gradient(180deg, #2a2a2a, #1a1a1a);
+    color: #ccc;
+
+    font-size: 12px;
+    letter-spacing: 0.5px;
+
+    cursor: pointer;
+
+    transition:
+      transform 0.08s ease,
+      box-shadow 0.12s ease,
+      background 0.2s ease,
+      color 0.2s ease;
+  }
+
+  /* ===== HOVER ===== */
+  .kb-row button:hover {
+    background: linear-gradient(180deg, #38bdf8, #0ea5e9);
+    color: #111;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+  }
+
+  /* ===== CLIQUE (PRESS) ===== */
+  .kb-row button:active {
+    transform: scale(0.9);
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.7);
+  }
+
+  /* ===== BRILHO INTERNO ===== */
+  .kb-row button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.35), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .kb-row button:active::after {
+    opacity: 1;
+  }
+
+  /* ===== RIPPLE (onda) ===== */
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    background: rgba(56, 189, 248, 0.5);
+    animation: rippleAnim 0.5s linear;
+    pointer-events: none;
+  }
+
+  @keyframes rippleAnim {
+    to {
+      transform: scale(4);
+      opacity: 0;
+    }
+  }
+
+  /* ===== POP SUAVE ===== */
+  @keyframes keyPop {
+    0% {
+      transform: scale(1);
+    }
+
+    40% {
+      transform: scale(0.85);
+    }
+
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .kb-row button.clicked {
+    animation: keyPop 0.18s ease;
+  }
+
+  /* ===== TECLAS ESPECIAIS ===== */
+  .kb-row button.special {
+    background: linear-gradient(180deg, #1e293b, #0f172a);
+    color: #38bdf8;
+    font-weight: bold;
+  }
+
+  .kb-row button.special:hover {
+    background: linear-gradient(180deg, #38bdf8, #0ea5e9);
+    color: #111;
+  }
+
+  /* ===== TECLA ENTER ===== */
+  .kb-row button.enter {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #022c22;
+    font-weight: bold;
+  }
+
+  .kb-row button.enter:hover {
+    background: linear-gradient(135deg, #4ade80, #22c55e);
+  }
+
+  /* ===== BACKSPACE ===== */
+  .kb-row button.backspace {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: #fff;
+  }
+
+  .kb-row button.backspace:hover {
+    background: linear-gradient(135deg, #f87171, #ef4444);
+  }
+
+  /* ===== INPUT SEARCH ===== */
+  .kb-search {
+    flex: 1;
+    background: #020617;
+    border: 1px solid #333;
+    color: #ccc;
+    border-radius: 6px;
+    padding: 6px;
+    font-size: 12px;
+  }
+</style>
+
+<body>
+
+  <!-- SPLASH -->
+  <div id="splash">
+    <div id="title">NBYTEWEX SOFTWARE</div>
+    <div id="subtitle">explore, aprenda e programe o futuro</div>
+    <button id="programar" onclick="abrirIDE()">PROGRAMAR</button>
+  </div>
+
+  <!-- IDE -->
+  <div id="ide">
+    <div class="top-bar">
+      <button id="btn-home" onclick="voltarSplash()">⟵ Home</button>
+      <strong>NBYTEWEX SOFTWARE</strong>
+      <span>ANB-F.SO 1.24.90</span>
+    </div>
+    <!--barrra lateral--->
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+
+        <button id="toggleSidebar" class="toggle-btn">◀</button>
+
+
+        <!-- NOVO BOTÃO PROJETO -->
+        <button id="explorerBtn">
+  <span class="icon">📂</span>
+  <span class="label">Explor</span>
+  </button>
+
+        <button onclick="openWin('html')">
+    <span class="icon">📄</span>
+    <span class="label">HTML</span>
+  </button>
+
+        <button onclick="openWin('css')">
+    <span class="icon">🎨</span>
+    <span class="label">CSS</span>
+  </button>
+
+        <button onclick="openWin('js')">
+    <span class="icon">⚙</span>
+    <span class="label">JS</span>
+  </button>
+
+        <button onclick="openWin('preview')">
+    <span class="icon">▶</span>
+    <span class="label">Preview</span>
+  </button>
+
+      </aside>
+
+
+      <main id="desktop"></main>
+
+
+      <!-- 🔥 NOVA SIDEBAR DIREITA -->
+      <aside class="rightbar" id="rightbar">
+
+        <button id="toggleRightbar" class="toggle-btn">▶</button>
+
+        <button onclick="alert('NB Studios')">
+      <span class="icon">🎬</span>
+      <span class="label">NB Studios</span>
+    </button>
+
+        <button onclick="alert('NB Estudos')">
+      <span class="icon">📚</span>
+      <span class="label">NB Estudos</span>
+    </button>
+
+        <button onclick="alert('NB Gamers')">
+      <span class="icon">🎮</span>
+      <span class="label">NB Gamers</span>
+    </button>
+
+
+
+        <button onclick="alert('Plugins')">
+      <span class="icon">🔌</span>
+      <span class="label">Plugins</span>
+    </button>
+
+        <button onclick="alert('Extensões')">
+      <span class="icon">🧩</span>
+      <span class="label">Extensões</span>
+    </button>
+
+        <!-- BOTÃO MODEV (trocar o alert) -->
+        <button onclick="openDevKeyboard()">
+      <span class="icon">⚙</span>
+     <span class="label">MODEV</span>
+   </button>
+
+
+        <button onclick="openAulas()">
+  <span class="icon">🎓</span>
+  <span class="label">Aulas</span>
+</button>
+
+        <button onclick="openNovidades()">
+     <span class="icon">🆕</span>
+     <span class="label">Novidades</span>
+   </button>
+
+        <button onclick="openSuporte()">
+    <span class="icon">🆘</span>
+   <span class="label">Suporte</span>
+   </button>
+
+      </aside>
+
+    </div>
+  </div>
+  </div>
+
+  <!---apio de html completo--->
+  <script src="https://unpkg.com/emmet-monaco-es/dist/emmet-monaco.min.js"></script>
+  <script>
+    //APOIO DE VELOCIDADE DE ABRI CODE DAS JANELAS 
+let monacoReady = false;
+
+require.config({
+  paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs" }
+});
+
+require(["vs/editor/editor.main"], () => {
+  monacoReady = true;
+
+  // ativa emmet UMA vez só
+  if (window.emmetMonaco) {
+    emmetMonaco.emmetHTML(monaco);
+  }
+});
+function abrirIDE() {
+  document.getElementById("splash").classList.add("hidden");
+  setTimeout(() => document.getElementById("ide").style.display = "block", 600);
+}
+
+function voltarSplash() {
+  document.querySelectorAll(".window").forEach(w => w.remove());
+  document.getElementById("ide").style.display = "none";
+  document.getElementById("splash").classList.remove("hidden");
+}
+
+/* ===== STATE ===== */
+const state = {
+  html: "<h1>Hello NBYTEWEX</h1>",
+  css: "body{font-family:Arial}",
+  js: "console.log('JS')", 
+};
+
+const previews = [];
+const editors = [];
+
+/* ===== PREVIEW ===== */
+function render() {
+
+  const doc = `
+  <html>
+  <head><style>${state.css}</style></head>
+  <body>
+    ${state.html}
+    <script>
+      ${state.js}
+    <\/script>
+  </body>
+  </html>`;
+
+  previews.forEach(p => p.srcdoc = doc);
+}
+
+/* ===== WINDOW ===== */
+function openWin(type, content = "") {
+
+  const id = Date.now(); // ID único
+
+  const w = document.createElement("div");
+  w.className = "window";
+  w.style.top = "80px";
+  w.style.left = "100px";
+  w.style.zIndex = Date.now();
+
+  w.innerHTML = `
+    <div class="window-header">
+      <span>${type.toUpperCase()}</span>
+
+      <div style="display:flex; gap:6px; position:relative;">
+        <button class="btn-transfer">🔄</button>
+        <button class="btn-download">⬇</button>
+        <button class="btn-close">✕</button>
+
+        <div class="transfer-menu" style="
+          position:absolute;
+          top:28px;
+          right:0;
+          background:#1e1e1e;
+          border:1px solid #444;
+          border-radius:6px;
+          display:none;
+          flex-direction:column;
+          padding:6px;
+          gap:4px;
+          z-index:1000;
+          min-width:140px;">
+          
+          <button class="copy">📋 Copiar</button>
+          <button class="paste">📥 Colar</button>
+          <button class="clear">🧹 Limpar</button>
+          <button class="share">🔗 Compartilhar</button>
+        </div>
+      </div>
+    </div>
+
+   ${type === "preview"
+      ? "<iframe></iframe>"
+      : `
+    <div class="search-bar">
+      <input type="text" placeholder="Pesquisar..." class="search-input">
+      <button class="search-btn">Buscar</button>
+    </div>
+   <div class="editor" id="editor-${type}-${id}"></div>
+  `}
+
+
+    <div class="resize"></div>
+  `;
+
+  desktop.appendChild(w);
+  drag(w);
+  resize(w);
+
+  const btnClose = w.querySelector(".btn-close");
+  const btnDownload = w.querySelector(".btn-download");
+  const btnTransfer = w.querySelector(".btn-transfer");
+  const menu = w.querySelector(".transfer-menu");
+
+  const btnCopy = w.querySelector(".copy");
+  const btnPaste = w.querySelector(".paste");
+  const btnClear = w.querySelector(".clear");
+  const btnShare = w.querySelector(".share");
+
+  /* ===== FECHAR ===== */
+  btnClose.onclick = () => {
+    if (editors[type]) {
+      editors[type].editor.dispose();
+      delete editors[type];
+    }
+    w.remove();
+  };
+
+  /* ===== DOWNLOAD ===== */
+  btnDownload.onclick = () => downloadWindow(type);
+
+  /* ===== ABRIR MENU ===== */
+  btnTransfer.onclick = (e) => {
+    e.stopPropagation();
+    menu.style.display = menu.style.display === "flex" ? "none" : "flex";
+  };
+
+  /* ===== FECHAR AO CLICAR FORA ===== */
+  document.addEventListener("click", () => {
+    menu.style.display = "none";
+  });
+
+  /* ===== COPIAR ===== */
+  btnCopy.onclick = () => {
+    if (type === "preview") return;
+
+    const textarea = document.createElement("textarea");
+    textarea.value = state[type];
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand("copy");
+    document.body.removeChild(textarea);
+
+    menu.style.display = "none";
+  };
+
+
+  /* ===== COLAR ===== */
+  btnPaste.onclick = async () => {
+    if (type === "preview") return;
+
+    try {
+      const text = await navigator.clipboard.readText();
+      state[type] = text;
+
+      if (editors[type]) {
+        editors[type].editor.setValue(text);
+      }
+
+      render();
+    } catch (err) {
+      console.log("Permissão negada para colar.");
+    }
+
+    menu.style.display = "none";
+  };
+
+
+  /* ===== LIMPAR ===== */
+  btnClear.onclick = () => {
+    if (type === "preview") return;
+
+    state[type] = "";
+
+    if (editors[type]) {
+      editors[type].editor.setValue("");
+    }
+
+    render();
+    menu.style.display = "none";
+  };
+
+  /* ===== COMPARTILHAR ===== */
+  btnShare.onclick = async () => {
+    if (type === "preview") return;
+
+    if (navigator.share) {
+      await navigator.share({
+        title: "Projeto NBYTEWEX",
+        text: state[type]
+      });
+    }
+
+    menu.style.display = "none";
+  };
+
+  /* ===== PREVIEW ===== */
+  if (type === "preview") {
+    const iframe = w.querySelector("iframe");
+    previews.push(iframe);
+    render();
+    return;
+  }
+
+  require.config({
+    paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs" }
+  });
+
+  require(["vs/editor/editor.main"], () => {
+    const editor = monaco.editor.create(
+      document.getElementById(`editor-${type}-${id}`),
+      {
+        value: state[type],
+      language:
+        type === "js"
+     ? "javascript"
+      : type,
+        theme: "vs-dark",
+        automaticLayout: true,
+        minimap: { enabled: false }
+      }
+    );
+
+    editor.onDidChangeModelContent(() => {
+      state[type] = editor.getValue();
+      render();
+    });
+
+    //  teclado modev detectar monaco ou editor 
+    editor.onDidFocusEditorText(() => {
+      activeEditor = editor;
+    });
+
+    editors.push({
+      id,
+      type,
+      editor,
+      win: w
+    });
+    //html pronto e muito  mais ao editar
+    require(["vs/editor/editor.main"], function () {
+
+      // 🔥 ATIVA EMMET
+      emmetMonaco.emmetHTML(monaco);
+
+    });
+
+    const searchInput = w.querySelector(".search-input");
+    const searchBtn = w.querySelector(".search-btn");
+
+    searchBtn.onclick = () => {
+      const query = searchInput.value;
+      if (!query) return;
+
+      editor.getAction('actions.find').run();
+      setTimeout(() => {
+        const findInput = document.querySelector('.monaco-findInput input');
+        if (findInput) {
+          findInput.value = query;
+          findInput.dispatchEvent(new Event('input'));
+        }
+      }, 100);
+    };
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        searchBtn.click();
+      }
+    });
+
+  });
+}
+
+
+/* ===== DRAG ===== */
+function drag(win) {
+  const header = win.querySelector(".window-header");
+
+  header.addEventListener("pointerdown", (e) => {
+
+    if (e.target.tagName === "BUTTON") return;
+
+    e.preventDefault();
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startLeft = win.offsetLeft;
+    const startTop = win.offsetTop;
+
+    function move(ev) {
+      win.style.left = startLeft + (ev.clientX - startX) + "px";
+      win.style.top = startTop + (ev.clientY - startY) + "px";
+    }
+
+    function stop() {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", stop);
+    }
+
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", stop);
+  });
+}
+
+/* ===== RESIZE ===== */
+function resize(win) {
+  const handle = win.querySelector(".resize");
+
+  handle.addEventListener("pointerdown", (e) => {
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startWidth = win.offsetWidth;
+    const startHeight = win.offsetHeight;
+
+    function move(ev) {
+      let newWidth = startWidth + (ev.clientX - startX);
+      let newHeight = startHeight + (ev.clientY - startY);
+
+      // tamanho mínimo
+      if (newWidth < 250) newWidth = 250;
+      if (newHeight < 150) newHeight = 150;
+
+      win.style.width = newWidth + "px";
+      win.style.height = newHeight + "px";
+    }
+
+    function stop() {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", stop);
+    }
+
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", stop);
+  });
+}
+
+
+/* ===== DOWNLOAD ===== */
+function downloadWindow(type) {
+
+  let content = "";
+  let filename = "arquivo.txt";
+
+  if (type === "preview") {
+    content = `
+<!DOCTYPE html>
+<html>
+<head>
+<style>${state.css}</style>
+</head>
+<body>
+${state.html}
+<script>${state.js}<\/script>
+</body>
+</html>`;
+    filename = "preview.html";
+  }
+
+  if (type === "html") {
+    content = state.html;
+    filename = "index.html";
+  }
+
+  if (type === "css") {
+    content = state.css;
+    filename = "style.css";
+  }
+
+  if (type === "js") {
+    content = state.js;
+    filename = "script.js";
+  }
+
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+// JavaScript para abrir/fechar a barra lateral
+const sidebar = document.getElementById("sidebar");
+const toggleBtn = document.getElementById("toggleSidebar");
+
+let sidebarOpen = true;
+
+toggleBtn.onclick = () => {
+
+  sidebarOpen = !sidebarOpen;
+
+  if (sidebarOpen) {
+    sidebar.classList.remove("closed");
+    toggleBtn.textContent = "◀";
+  } else {
+    sidebar.classList.add("closed");
+    toggleBtn.textContent = "▶";
+  }
+
+};
+
+// Botão lateral
+const explorerBtn = document.getElementById("explorerBtn");
+
+// Abrir janela do explorador
+function openExplorerWindow() {
+  const w = document.createElement("div");
+  w.className = "window";
+  w.style.top = "80px";
+  w.style.left = "120px";
+  w.style.width = "400px";
+  w.style.height = "300px";
+  w.style.background = "#1e1e1e";
+  w.style.color = "#ccc";
+  w.style.border = "1px solid #444";
+  w.style.borderRadius = "6px";
+  w.style.position = "absolute";
+  w.style.zIndex = Date.now();
+  w.style.display = "flex";
+  w.style.flexDirection = "column";
+
+  w.innerHTML = `
+    <div class="window-header" style="padding:6px; background:#333; display:flex; justify-content:space-between; align-items:center; cursor:move;">
+      <span>Explorador de Arquivos</span>
+      <button class="btn-close" style="background:#444;color:#ccc;border:none;padding:2px 6px;border-radius:4px;cursor:pointer;">✕</button>
+    </div>
+
+    <div class="editor" style="flex:1; display:flex; flex-direction:column; padding:10px; overflow:auto;">
+      <div style="margin-bottom:10px; display:flex; gap:6px;">
+        <button id="createFolder">Criar Pasta</button>
+        <button id="createFile">Criar Arquivo</button>
+        <button id="uploadFile">Upload</button>
+        <button id="backBtn" style="display:none;">Voltar</button>
+      </div>
+      <div id="listContainer" style="flex:1; overflow:auto; border-top:1px solid #444; padding-top:6px;">
+        <!-- Arquivos e pastas aparecerão aqui -->
+      </div>
+    </div>
+
+    <div class="resize" style="width:10px;height:10px;background:#555;cursor:se-resize;position:absolute;right:0;bottom:0;"></div>
+  `;
+
+  document.body.appendChild(w);
+
+  // Fechar
+  w.querySelector(".btn-close").onclick = () => w.remove();
+
+  // Drag
+  const header = w.querySelector(".window-header");
+  header.onmousedown = function (e) {
+    e.preventDefault();
+    let offsetX = e.clientX - w.offsetLeft;
+    let offsetY = e.clientY - w.offsetTop;
+
+    function move(e) {
+      w.style.left = (e.clientX - offsetX) + "px";
+      w.style.top = (e.clientY - offsetY) + "px";
+    }
+
+    function stop() {
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseup", stop);
+    }
+
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", stop);
+  };
+
+  // Resize
+  const resizer = w.querySelector(".resize");
+  resizer.onmousedown = function (e) {
+    e.preventDefault();
+    let startX = e.clientX;
+    let startY = e.clientY;
+    let startWidth = w.offsetWidth;
+    let startHeight = w.offsetHeight;
+
+    function resize(e) {
+      w.style.width = startWidth + (e.clientX - startX) + "px";
+      w.style.height = startHeight + (e.clientY - startY) + "px";
+    }
+
+    function stopResize() {
+      document.removeEventListener("mousemove", resize);
+      document.removeEventListener("mouseup", stopResize);
+    }
+
+    document.addEventListener("mousemove", resize);
+    document.addEventListener("mouseup", stopResize);
+  };
+
+  const listContainer = w.querySelector("#listContainer");
+  const backBtn = w.querySelector("#backBtn");
+
+  let projectData = JSON.parse(localStorage.getItem("nbytewexProject")) || { name: "root", type: "folder", children: [] };
+  let currentFolder = projectData;
+  const folderStack = [];
+
+  function saveProject() {
+    localStorage.setItem("nbytewexProject", JSON.stringify(projectData));
+  }
+
+  function renderFolder(folder) {
+    listContainer.innerHTML = "";
+
+    folder.children.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.justifyContent = "space-between";
+      row.style.alignItems = "center";
+      row.style.marginBottom = "6px";
+
+      const name = document.createElement("span");
+      name.textContent = item.name + (item.type === "folder" ? " 📁" : " 📄");
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "4px";
+
+      // Botão Abrir (somente pastas)
+      if (item.type === "folder") {
+        const openBtn = document.createElement("button");
+        openBtn.textContent = "Abrir";
+        openBtn.onclick = () => {
+          folderStack.push(currentFolder);
+          currentFolder = item;
+          backBtn.style.display = "inline-block";
+          renderFolder(currentFolder);
+        };
+        actions.appendChild(openBtn);
+      }
+
+      // Botão Executar (arquivos)
+      if (item.type === "file") {
+        const runBtn = document.createElement("button");
+        runBtn.textContent = "Executar";
+
+        runBtn.onclick = () => {
+          const ext = item.name.split(".").pop().toLowerCase();
+
+          // Abre o arquivo no editor padrão correspondente
+          if (ext === "html" || ext === "css" || ext === "js") {
+            openInMainEditor(ext, item.content || "");
+          }
+        };
+
+        actions.appendChild(runBtn);
+      }
+
+      // Botão Renomear
+      const renameBtn = document.createElement("button");
+      renameBtn.textContent = "Renomear";
+      renameBtn.onclick = () => {
+        const newName = prompt("Novo nome:", item.name);
+        if (newName) {
+          item.name = newName;
+          saveProject();
+          renderFolder(currentFolder);
+        }
+      };
+      actions.appendChild(renameBtn);
+
+      // Botão Excluir
+      const deleteBtn = document.createElement("button");
+      deleteBtn.textContent = "Excluir";
+      deleteBtn.onclick = () => {
+        if (confirm(`Excluir "${item.name}"?`)) {
+          folder.children.splice(index, 1);
+          saveProject();
+          renderFolder(currentFolder);
+        }
+      };
+      actions.appendChild(deleteBtn);
+
+      row.appendChild(name);
+      row.appendChild(actions);
+      listContainer.appendChild(row);
+    });
+  }
+
+  renderFolder(currentFolder);
+
+  // Botão Voltar
+  backBtn.onclick = () => {
+    if (folderStack.length > 0) {
+      currentFolder = folderStack.pop();
+      if (folderStack.length === 0) backBtn.style.display = "none";
+      renderFolder(currentFolder);
+    }
+  };
+
+  // Criar Pasta
+  w.querySelector("#createFolder").onclick = () => {
+    const folderName = prompt("Nome da pasta:");
+    if (folderName) {
+      currentFolder.children.push({ name: folderName, type: "folder", children: [] });
+      saveProject();
+      renderFolder(currentFolder);
+    }
+  };
+
+  // Criar Arquivo
+  w.querySelector("#createFile").onclick = () => {
+    const fileName = prompt("Nome do arquivo (ex: index.html):");
+    if (fileName) {
+      currentFolder.children.push({ name: fileName, type: "file", content: "" });
+      saveProject();
+      renderFolder(currentFolder);
+    }
+  };
+
+  // Upload
+  w.querySelector("#uploadFile").onclick = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = reader.result;
+        currentFolder.children.push({ name: file.name, type: "file", content });
+        saveProject();
+        renderFolder(currentFolder);
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+}
+
+// Botão lateral chama a função
+explorerBtn.onclick = openExplorerWindow;
+
+//abrir codigo janela ofc
+function openInMainEditor(type, content) {
+
+  // procura um editor do tipo
+  const ed = editors.find(e => e.type === type);
+
+  if (ed) {
+    ed.editor.setValue(content);
+    ed.win.style.zIndex = Date.now();
+    updatePreview();
+  } else {
+    openWin(type, content);
+  }
+
+
+  // SE O EDITOR JÁ EXISTE
+  if (editors[type] && editors[type].editor) {
+    editors[type].editor.setValue(content); // coloca o conteúdo do arquivo
+    render(); // atualiza a visualização
+  } else {
+    // ABRIR NOVA JANELA DO EDITOR
+    openWin(type);
+    setTimeout(() => {
+      if (editors[type] && editors[type].editor) {
+        editors[type].editor.setValue(content);
+        render();
+      }
+    }, 200);
+  }
+}
+// ===== INTEGRAÇÃO DO EXPLORADOR COM EDITORES =====
+(function () {
+  // Função para abrir um arquivo do explorador no editor principal
+  function openFileInEditor(file) {
+    const ext = file.name.split(".").pop().toLowerCase();
+
+    // Só abre se for html, css ou js
+    if (["html", "css", "js"].includes(ext)) {
+      if (editors[ext] && editors[ext].editor) {
+        editors[ext].editor.setValue(file.content || "");
+        editors[ext].win.style.zIndex = Date.now();
+        render();
+      } else {
+        // Abre nova janela se o editor ainda não existe
+        openWin(ext, file.content || "");
+      }
+    }
+  }
+
+  // Função que atualiza a lista de arquivos de uma pasta
+  function renderFolderList(folder, listContainer, backBtn, folderStack) {
+    listContainer.innerHTML = "";
+    folder.children.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.justifyContent = "space-between";
+      row.style.alignItems = "center";
+      row.style.marginBottom = "6px";
+
+      const name = document.createElement("span");
+      name.textContent = item.name + (item.type === "folder" ? " 📁" : " 📄");
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "4px";
+
+      // Abrir pasta
+      if (item.type === "folder") {
+        const openBtn = document.createElement("button");
+        openBtn.textContent = "Abrir";
+        openBtn.onclick = () => {
+          folderStack.push(folder);
+          renderFolderList(item, listContainer, backBtn, folderStack);
+          backBtn.style.display = "inline-block";
+        };
+        actions.appendChild(openBtn);
+      }
+
+      // Executar arquivo
+      if (item.type === "file") {
+        const runBtn = document.createElement("button");
+        runBtn.textContent = "Executar";
+        runBtn.onclick = () => openFileInEditor(item);
+        actions.appendChild(runBtn);
+      }
+
+      // Renomear
+      const renameBtn = document.createElement("button");
+      renameBtn.textContent = "Renomear";
+      renameBtn.onclick = () => {
+        const newName = prompt("Novo nome:", item.name);
+        if (newName) {
+          item.name = newName;
+          renderFolderList(folder, listContainer, backBtn, folderStack);
+          saveProjectData();
+        }
+      };
+      actions.appendChild(renameBtn);
+
+      // Excluir
+      const deleteBtn = document.createElement("button");
+      deleteBtn.textContent = "Excluir";
+      deleteBtn.onclick = () => {
+        if (confirm(`Excluir "${item.name}"?`)) {
+          folder.children.splice(index, 1);
+          renderFolderList(folder, listContainer, backBtn, folderStack);
+          saveProjectData();
+        }
+      };
+      actions.appendChild(deleteBtn);
+
+      row.appendChild(name);
+      row.appendChild(actions);
+      listContainer.appendChild(row);
+    });
+  }
+
+  // Função para salvar dados do projeto no localStorage
+  function saveProjectData() {
+    if (window.projectData) {
+      localStorage.setItem("nbytewexProject", JSON.stringify(window.projectData));
+    }
+  }
+
+  // Expor funções globais para o explorador
+  window.openFileInEditor = openFileInEditor;
+  window.renderFolderList = renderFolderList;
+  window.saveProjectData = saveProjectData;
+})();
+
+
+// Carregar arquivos salvos do localStorage
+const openFiles = JSON.parse(localStorage.getItem("nbytewexFiles") || "{}");
+let currentOpenFile = null; // arquivo atualmente aberto
+
+// Função para salvar no localStorage
+function saveOpenFiles() {
+  localStorage.setItem("nbytewexFiles", JSON.stringify(openFiles));
+}
+
+// Função para abrir arquivo no editor
+function openInMainEditorFile(file) {
+  // Salvar conteúdo do arquivo atualmente aberto
+  if (currentOpenFile && editors[currentOpenFile.type]) {
+    openFiles[currentOpenFile.name] = editors[currentOpenFile.type].editor.getValue();
+    saveOpenFiles();
+  }
+
+  currentOpenFile = file; // arquivo atual
+  const type = file.name.split('.').pop().toLowerCase();
+
+  // Se o editor já existe
+  if (editors[type] && editors[type].editor) {
+    const content = openFiles[file.name] ?? file.content ?? "";
+    editors[type].editor.setValue(content);
+    render();
+  } else {
+    openWin(type); // cria janela se não existir
+    setTimeout(() => {
+      if (editors[type] && editors[type].editor) {
+        const content = openFiles[file.name] ?? file.content ?? "";
+        editors[type].editor.setValue(content);
+        render();
+      }
+    }, 200);
+  }
+}
+
+
+//BARRRA LATERAL DIRETA DE FERRRAMENTAIS JS 
+const rightbar = document.getElementById("rightbar");
+const toggleRightbar = document.getElementById("toggleRightbar");
+
+let rightbarOpen = true;
+let backspaceInterval = null; //tecla de apgar continuamente
+
+toggleRightbar.onclick = () => {
+
+  rightbarOpen = !rightbarOpen;
+
+  if (rightbarOpen) {
+    rightbar.classList.remove("closed");
+    toggleRightbar.textContent = "▶";
+  } else {
+    rightbar.classList.add("closed");
+    toggleRightbar.textContent = "◀";
+  }
+
+};
+
+
+// =============================
+// DEV KEYBOARD V2 (ESTÁVEL)
+// =============================
+
+//digitar com varias teclas
+let activeEditor = null;
+// controle real de teclas
+const pressedKeys = new Set();
+
+function openDevKeyboard() {
+
+  const w = document.createElement("div");
+  w.className = "window";
+  w.style.width = "340px";
+  w.style.height = "270px";
+  w.style.bottom = "20px";
+  w.style.right = "20px";
+  w.style.left = "auto";
+  w.style.top = "auto";
+  w.style.zIndex = Date.now();
+  w.style.display = "flex";
+  w.style.flexDirection = "column";
+  w.style.overflow = "hidden";
+
+  let mode = "abc";
+  let shift = false; // M e m das palavras 
+  
+
+
+
+  w.innerHTML = `
+    <div class="window-header">
+      <span>⌨ DEV KEYBOARD</span>
+      <button class="btn-close">✕</button>
+    </div>
+
+    <div id="keyboard"></div>
+
+    <div class="resize"></div>
+  `;
+
+  document.body.appendChild(w);
+  drag(w);
+  resize(w);
+
+  w.querySelector(".btn-close").onclick = () => w.remove();
+
+  const kb = w.querySelector("#keyboard");
+
+  // ===== ESTILO BASE DO TECLADO =====
+  kb.style.flex = "1";
+  kb.style.display = "flex";
+  kb.style.flexDirection = "column";
+  kb.style.gap = "4px";
+  kb.style.padding = "6px";
+  kb.style.overflow = "hidden";
+
+  // =============================
+  // RENDER
+  // =============================
+  function render() {
+
+    kb.innerHTML = "";
+
+    function row(content, fixed = false) {
+      const div = document.createElement("div");
+      div.className = "kb-row";
+      div.style.display = "flex";
+      div.style.gap = "4px";
+      div.style.flex = fixed ? "0 0 40px" : "1";
+      div.style.minHeight = "28px";
+
+      content.forEach(btn => div.appendChild(btn));
+      kb.appendChild(div);
+    }
+
+    function key(label, action) {
+      const b = document.createElement("button");
+
+      const display = shift && /[a-zA-Z]/.test(label)
+        ? label.toUpperCase()
+        : label.toLowerCase();
+
+      b.textContent = display;
+      //tecla apgar continuamente
+      if (label === "⌫") {
+        b.onpointerdown = startBackspace;
+        b.onpointerup = stopBackspace;
+        b.onpointerleave = stopBackspace;
+      } else {
+       b.onpointerdown = () => {
+       action();
+       };
+
+      b.onpointerup = () => {
+       pressedKeys.delete(label);
+      };
+      }
+      b.addEventListener("click", () => {
+  b.classList.add("clicked");
+
+  setTimeout(() => {
+    b.classList.remove("clicked");
+  }, 0);
+  });
+
+      b.style.flex = "1";
+      b.style.border = "none";
+      b.style.borderRadius = "4px";
+      b.style.background = "#333";
+      b.style.color = "#ccc";
+      b.style.cursor = "pointer";
+      return b;
+    }
+
+    function keys(str) {
+      return str.split("").map(k =>
+        key(k, () => press(k))
+      );
+    }
+
+    // =============================
+    // MODOS
+    // =============================
+
+    if (mode === "abc") {
+
+      row([
+        key("CTRL", () => setMode("ctrl")),
+        key("!@#", () => setMode("sym"))
+      ]);
+
+      row(keys("qwertyuiop"));
+      row(keys("asdfghjkl"));
+
+      row([
+        key(shift ? "SHIFT ON" : "SHIFT", () => {
+          shift = !shift;
+          render(); // 🔥 atualiza letras
+        }),
+        ...keys("zxcvbnm"),
+        key("⌫", backspace)
+      ]);
+
+      row([
+        key("?123", () => setMode("num")),
+        key("␣", () => press(" ")),
+        key("ENTER", () => press("ENTER"))
+      ], true);
+    }
+
+    if (mode === "num") {
+
+      row([
+        key("ABC", () => setMode("abc")),
+        key("!@#", () => setMode("sym"))
+      ]);
+      //teclad do ?123
+      row(keys("1234567890"));
+      row(keys("@#$_&-+()/"));
+      row([
+        key("*", () => press("*")),
+        key('"', () => press('"')),
+        key("'", () => press("'")),
+        key(":", () => press(":")),
+        key("!", () => press("!")),
+        key("?", () => press("?"))
+      ]);
+
+      row([
+        key("⌫", backspace)
+      ]);
+
+      row([
+        key("␣", () => press(" "))
+      ], true);
+    }
+
+    if (mode === "sym") {
+
+      row([
+        key("ABC", () => setMode("abc"))
+      ]);
+
+      row(keys("{}[]<>!"));
+      row(keys("=+-*/%"));
+      row(keys(",.:;!?"));
+
+      row([
+        key("⌫", backspace)
+      ]);
+    }
+
+    if (mode === "ctrl") {
+
+      row([
+        key("CTRL+A", () => ctrl("a")),
+        key("CTRL+C", () => ctrl("c")),
+        key("CTRL+V", () => ctrl("v"))
+      ]);
+
+      row([
+        key("CTRL+X", () => ctrl("x")),
+        key("CTRL+F", () => ctrl("f"))
+      ]);
+
+      row([
+        key("⬅ VOLTAR", () => setMode("abc"))
+      ], true);
+    }
+  }
+
+  //tecla apgar apgar contuanemnte
+function startBackspace() {
+  if (!activeEditor) return;
+
+  if (pressedKeys.has("backspace")) return;
+  pressedKeys.add("backspace");
+
+  activeEditor.trigger('keyboard', 'deleteLeft');
+
+  backspaceInterval = setInterval(() => {
+    activeEditor.trigger('keyboard', 'deleteLeft');
+  }, 40);
+}
+
+function stopBackspace() {
+  pressedKeys.delete("backspace");
+  clearInterval(backspaceInterval);
+}
+
+
+  // =============================
+  // AÇÕES
+  // =============================
+
+  window.setMode = (m) => {
+    mode = m;
+    render();
+  };
+  
+  // botao ENTER e suas funcoes 
+window.press = (k) => {
+  if (!activeEditor) return;
+
+  // evita duplicação caótica
+  if (pressedKeys.has(k)) return;
+
+  pressedKeys.add(k);
+
+  setTimeout(() => pressedKeys.delete(k), 50); 
+  // pequeno delay pra evitar spam fora de ordem
+
+  if (k === "ENTER") {
+    const suggestController = activeEditor.getContribution("editor.contrib.suggestController");
+
+    if (suggestController?.model?.state === 2) {
+      activeEditor.trigger('keyboard', 'acceptSelectedSuggestion', {});
+    } else {
+      activeEditor.trigger('keyboard', 'type', { text: '\n' });
+    }
+    return;
+  }
+
+  if (k !== " ") {
+    k = shift ? k.toUpperCase() : k.toLowerCase();
+  }
+
+  activeEditor.trigger('keyboard', 'type', { text: k });
+};
+
+  // barra de espaço
+  window.backspace = () => {
+    if (!activeEditor) return;
+    activeEditor.trigger('keyboard', 'deleteLeft');
+  };
+
+  window.ctrl = (key) => {
+    if (!activeEditor) return;
+
+    const actions = {
+      a: "editor.action.selectAll",
+      c: "editor.action.clipboardCopyAction",
+      v: "editor.action.clipboardPasteAction",
+      x: "editor.action.clipboardCutAction",
+      f: "actions.find"
+    };
+
+    const act = actions[key];
+    if (act) activeEditor.getAction(act).run();
+  };
+
+  render();
+}
+
+// =============================
+// JANELA DE AULAS SIMPLES
+// =============================
+
+function openAulas() {
+
+  const w = document.createElement("div");
+
+  w.className = "window";
+  w.style.width = "950px";
+  w.style.height = "540px";
+  w.style.top = "60px";
+  w.style.left = "120px";
+  w.style.zIndex = Date.now();
+  w.style.background = "#0f172a";
+
+  w.innerHTML = `
+  
+    <div class="window-header">
+      <span>🎓 Aulas</span>
+
+      <button class="btn-close">✕</button>
+    </div>
+
+    <iframe
+      src="https://www.youtube.com/embed/videoseries?list=PLHz_AreHm4dlFPrCXCmd5g92860x_Pbr_"
+      allowfullscreen
+      style="
+        width:100%;
+        height:calc(100% - 32px);
+        border:none;
+        background:black;
+      "
+    ></iframe>
+
+    <div class="resize"></div>
+  `;
+
+  desktop.appendChild(w);
+
+  // mover janela
+  drag(w);
+
+  // redimensionar no PC e dedo
+  resize(w);
+
+  // fechar
+  w.querySelector(".btn-close").onclick = () => {
+    w.remove();
+  };
+}
+
+  </script>
+</body>
+
+</html>
